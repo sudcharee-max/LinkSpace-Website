@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>LinkSpace — ศูนย์รวมเว็บไซต์</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--navy:#14213d;--blue:#4263eb;--bg:#f4f6fb;--line:#e8ecf4;--muted:#778198}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:#172033;font-family:Sarabun,sans-serif;min-height:100vh}
+header{background:linear-gradient(120deg,#14213d,#243e70);color:white;padding:24px max(20px,calc((100% - 1120px)/2));display:flex;align-items:center;justify-content:space-between;gap:18px}
+.brand{display:flex;align-items:center;gap:13px}.mark{width:46px;height:46px;border-radius:15px;background:#4263eb;display:grid;place-items:center;font-size:23px}.brand strong{font-size:21px}.brand small{display:block;color:#b9c7e2;font-size:11px;letter-spacing:1px}
+main{max-width:1120px;margin:40px auto;padding:0 20px}.hero{display:flex;justify-content:space-between;align-items:end;gap:20px;margin-bottom:25px}.eyebrow{color:var(--blue);font-size:12px;font-weight:800;letter-spacing:1px}h1{margin:3px 0;font-size:30px}p{color:var(--muted);margin:4px 0}
+.panel{background:white;border:1px solid var(--line);border-radius:18px;padding:26px;box-shadow:0 10px 30px #18274b0a}
+.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}.btn{border:0;border-radius:11px;padding:11px 17px;font:600 14px Sarabun;cursor:pointer}.primary{background:var(--blue);color:white}.soft{background:#edf1ff;color:#3655ce}
+.info{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:18px}.tile{background:white;border:1px solid var(--line);border-radius:15px;padding:17px}.tile b{display:block;font-size:15px}.tile span{color:var(--muted);font-size:12px}
+#status{margin-top:14px;font-size:13px;color:var(--muted)}
+footer{text-align:center;padding:32px;color:#98a2b5;font-size:12px}
+@media(max-width:650px){header{padding:16px 18px}.hero{display:block}h1{font-size:25px}.info{grid-template-columns:1fr}.panel{padding:20px}}
+</style>
+</head>
+<body>
+<header><div class="brand"><div class="mark">🔖</div><div><strong>LinkSpace</strong><small>WEBSITE BOOKMARK HUB</small></div></div><span style="font-size:12px;color:#c9d4e9">PROFESSIONAL</span></header>
+<main>
+ <div class="hero"><div><div class="eyebrow">YOUR DIGITAL WORKSPACE</div><h1>ศูนย์รวมเว็บไซต์</h1><p>จัดเก็บ ค้นหา และเข้าใช้งานเว็บไซต์สำคัญได้จากที่เดียว</p></div></div>
+ <section class="panel">
+  <h2 style="margin:0 0 6px">ยินดีต้อนรับสู่ LinkSpace รุ่นใหม่</h2>
+  <p>เว็บไซต์กำลังเตรียมเชื่อมต่อกับฐานข้อมูล Google Sheets เดิม เพื่อให้ข้อมูลและรายการเว็บไซต์ของคุณยังคงอยู่ครบถ้วน</p>
+  <div class="actions"><button class="btn primary" onclick="alert('ระบบกำลังอยู่ระหว่างตั้งค่าการเชื่อมต่อ กรุณาใช้งานระบบเดิมชั่วคราว')">เข้าสู่ระบบ LinkSpace</button><button class="btn soft" onclick="location.href='https://github.com/sudcharee-max/LinkSpace-Professional'">ดูโครงการต้นฉบับ</button></div>
+  <div id="status">สถานะ: เตรียมระบบหน้าเว็บไซต์แล้ว — ยังไม่เชื่อมฐานข้อมูลจริง</div>
+ </section>
+ <div class="info"><div class="tile"><b>🔎 ค้นหาเว็บไซต์</b><span>ค้นหาและจัดหมวดหมู่เว็บไซต์ที่ต้องใช้</span></div><div class="tile"><b>⭐ รายการโปรด</b><span>บันทึกเว็บไซต์ที่เข้าใช้งานเป็นประจำ</span></div><div class="tile"><b>🔐 Admin / User</b><span>แยกสิทธิ์ผู้ดูและผู้จัดการข้อมูล</span></div></div>
+</main>
+<footer>LinkSpace Professional · ศูนย์รวมเว็บไซต์สำหรับการทำงาน</footer>
+</body></html>
