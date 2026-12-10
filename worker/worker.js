@@ -1,5 +1,4 @@
 const ALLOWED_ORIGIN = "https://sudcharee-max.github.io";
-const GAS_URL = "https://script.google.com/macros/s/AKfycbwot9o7ZB28ZoJmn7Ku4bUA8aDiMuIRDBRtjaeI5ZzvFWQdKakMHttzociIYhTl1GE6iA/exec";
 
 export default {
   async fetch(request, env) {
@@ -74,8 +73,8 @@ export default {
 };
 
 async function callAppsScript(action, data, env) {
-  if (!env.GAS_API_SECRET) throw new Error("ยังไม่ได้ตั้งค่า GAS_API_SECRET");
-  const response = await fetch(GAS_URL, {
+  if (!env.GAS_API_SECRET || !env.GAS_URL) throw new Error("ยังไม่ได้ตั้งค่า GAS_API_SECRET หรือ GAS_URL");
+  const response = await fetch(env.GAS_URL, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ secret: env.GAS_API_SECRET, action, data })
