@@ -1,142 +1,60 @@
-const ALLOWED_ORIGIN = "https://sudcharee-max.github.io";
-
-export default {
-  async fetch(request, env) {
-    const origin = request.headers.get("Origin") || "";
-    const cors = {
-      "Access-Control-Allow-Origin": ALLOWED_ORIGIN,
-      "Access-Control-Allow-Methods": "GET,POST,OPTIONS",
-      "Access-Control-Allow-Headers": "Content-Type,Authorization",
-      "Access-Control-Max-Age": "86400",
-      "Vary": "Origin"
-    };
-    if (origin && origin !== ALLOWED_ORIGIN) return json({ success: false, message: "Origin not allowed" }, 403);
-    if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: cors });
-    const path = new URL(request.url).pathname;
-
-    try {
-      if (path === "/health" && request.method === "GET") {
-        return json({ success: true, service: "LinkSpace API", status: "online" }, 200, cors);
-      }
-
-      if (path === "/api/login" && request.method === "POST") {
-        const body = await request.json();
-        if (!env.ADMIN_USERNAME || !env.ADMIN_PASSWORD || !env.SESSION_SECRET || !env.GAS_API_SECRET) {
-          return json({ success: false, message: "ระบบยังตั้งค่า Secret ไม่ครบ" }, 503, cors);
-        }
-        if (!constantTimeEqual(String(body.username || ""), env.ADMIN_USERNAME) ||
-            !constantTimeEqual(String(body.password || ""), env.ADMIN_PASSWORD)) {
-          return json({ success: false, message: "ชื่อผู้ใช้หรือรหัสผ่านไม่ถูกต้อง" }, 401, cors);
-        }
-        const now = Math.floor(Date.now() / 1000);
-        const payload = base64UrlEncode(JSON.stringify({
-          sub: env.ADMIN_USERNAME, role: "admin", iat: now, exp: now + 28800
-        }));
-        const token = payload + "." + await sign(payload, env.SESSION_SECRET);
-        return json({
-          success: true, token, expiresIn: 28800,
-          user: { username: env.ADMIN_USERNAME, role: "admin" }
-        }, 200, cors);
-      }
-
-      if (path === "/api/me" && request.method === "GET") {
-        const session = await authenticate(request, env);
-        if (!session) return json({ success: false, message: "กรุณาเข้าสู่ระบบใหม่" }, 401, cors);
-        return json({
-          success: true, user: { username: session.sub, role: session.role },
-          expiresAt: session.exp
-        }, 200, cors);
-      }
-
-      if (path === "/api/data" && request.method === "GET") {
-        const result = await callAppsScript("getAppData", {}, env);
-        return json(result, result.success === false ? 502 : 200, cors);
-      }
-
-      if (path === "/api/action" && request.method === "POST") {
-        const session = await authenticate(request, env);
-        if (!session || session.role !== "admin") {
-          return json({ success: false, message: "ต้องเข้าสู่ระบบ Admin ก่อนดำเนินการ" }, 401, cors);
-        }
-        const body = await request.json();
-        const allowed = new Set(["saveLink", "deleteLink", "saveCategory", "deleteCategory"]);
-        if (!allowed.has(body.action)) return json({ success: false, message: "ไม่อนุญาตคำสั่งนี้" }, 400, cors);
-        const result = await callAppsScript(body.action, body.data || {}, env);
-        return json(result, result.success ? 200 : 400, cors);
-      }
-
-      return json({ success: false, message: "Not found" }, 404, cors);
-    } catch (error) {
-      return json({ success: false, message: String(error && error.message || error).slice(0, 240) }, 500, cors);
-    }
+const SITE="https://sudcharee-max.github.io";
+export default {async fetch(req,env){
+ const origin=req.headers.get("Origin")||"";
+ const cors={"Access-Control-Allow-Origin":SITE,"Access-Control-Allow-Methods":"GET,POST,OPTIONS","Access-Control-Allow-Headers":"Content-Type,Authorization","Vary":"Origin"};
+ if(origin&&origin!==SITE)return reply({success:false,message:"Origin not allowed"},403);
+ if(req.method==="OPTIONS")return new Response(null,{status:204,headers:cors});
+ const path=new URL(req.url).pathname;
+ try{
+  if(path==="/health")return reply({success:true,service:"LinkSpace API",status:"online"},200,cors);
+  if(path==="/api/login"&&req.method==="POST"){
+   const b=await req.json();
+   if(!env.ADMIN_USERNAME||!env.ADMIN_PASSWORD||!env.SESSION_SECRET||!env.GAS_API_SECRET||!env.GAS_URL)return reply({success:false,message:"ระบบยังตั้งค่า Secrets ไม่ครบ"},503,cors);
+   if(!equal(String(b.username||""),env.ADMIN_USERNAME)||!equal(String(b.password||""),env.ADMIN_PASSWORD))return reply({success:false,message:"ชื่อผู้ใช้หรือรหัสผ่านไม่ถูกต้อง"},401,cors);
+   const now=Math.floor(Date.now()/1000),payload=enc(JSON.stringify({sub:env.ADMIN_USERNAME,role:"admin",iat:now,exp:now+28800}));
+   return reply({success:true,token:payload+"."+await sign(payload,env.SESSION_SECRET),expiresIn:28800,user:{username:env.ADMIN_USERNAME,role:"admin"}},200,cors);
   }
-};
-
-async function callAppsScript(action, data, env) {
-  if (!env.GAS_API_SECRET || !env.GAS_URL) throw new Error("ยังไม่ได้ตั้งค่า GAS_API_SECRET หรือ GAS_URL");
-  const response = await fetch(env.GAS_URL, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ secret: env.GAS_API_SECRET, action, data })
-  });
-  const raw = await response.text();
-  let result;
-  try { result = JSON.parse(raw); }
-  catch { throw new Error("Apps Script ตอบกลับไม่ใช่ JSON — ตรวจสอบการ Deploy และสิทธิ์การเข้าถึง"); }
-  if (!response.ok) throw new Error("Apps Script HTTP " + response.status);
-  if (result.success === false && result.message === "Unauthorized") {
-    throw new Error("รหัสลับระหว่าง Worker กับ Apps Script ไม่ตรงกัน");
+  if(path==="/api/me"&&req.method==="GET"){
+   const u=await auth(req,env);if(!u)return reply({success:false,message:"กรุณาเข้าสู่ระบบใหม่"},401,cors);
+   return reply({success:true,user:{username:u.sub,role:u.role},expiresAt:u.exp},200,cors);
   }
-  return result;
+  if(path==="/api/data"&&req.method==="GET"){
+   const result=await gas("getAppData",{},env);return reply(result,result.success===false?502:200,cors);
+  }
+  if(path==="/api/action"&&req.method==="POST"){
+   const u=await auth(req,env);if(!u||u.role!=="admin")return reply({success:false,message:"ต้องเข้าสู่ระบบ Admin ก่อนดำเนินการ"},401,cors);
+   const b=await req.json(),allowed=["saveLink","deleteLink","saveCategory","deleteCategory"];
+   if(!allowed.includes(b.action))return reply({success:false,message:"ไม่อนุญาตคำสั่งนี้"},400,cors);
+   const result=await gas(b.action,b.data||{},env);return reply(result,result.success?200:400,cors);
+  }
+  return reply({success:false,message:"Not found"},404,cors);
+ }catch(e){return reply({success:false,message:String(e&&e.message||e).slice(0,240)},500,cors)}
+}};
+async function gas(action,data,env){
+ if(!env.GAS_API_SECRET||!env.GAS_URL)throw new Error("ยังไม่ได้ตั้งค่า GAS_API_SECRET หรือ GAS_URL");
+ const first=await fetch(env.GAS_URL,{method:"POST",redirect:"manual",headers:{"Content-Type":"application/json"},body:JSON.stringify({secret:env.GAS_API_SECRET,action,data})});
+ let response=first;
+ if([301,302,303,307,308].includes(first.status)){
+  const location=first.headers.get("Location");if(!location)throw new Error("Apps Script redirect ไม่มี Location");
+  for(let i=0;i<4;i++){response=await fetch(location,{method:"GET",redirect:"follow"});if(response.status!==404)break;await new Promise(r=>setTimeout(r,700))}
+ }
+ const raw=await response.text();if(!response.ok)throw new Error("Apps Script ตอบกลับ HTTP "+response.status);
+ let result;try{result=JSON.parse(raw)}catch{throw new Error("Apps Script ตอบกลับไม่ใช่ JSON; ตรวจสอบ API Deployment")}
+ if(result.success===false&&result.message==="Unauthorized")throw new Error("Shared secret ระหว่าง Worker กับ Apps Script ไม่ตรงกัน");
+ return result;
 }
-
-async function authenticate(request, env) {
-  const header = request.headers.get("Authorization") || "";
-  const token = header.startsWith("Bearer ") ? header.slice(7) : "";
-  const parts = token.split(".");
-  if (parts.length !== 2 || !env.SESSION_SECRET) return null;
-  if (!constantTimeEqual(parts[1], await sign(parts[0], env.SESSION_SECRET))) return null;
-  try {
-    const payload = JSON.parse(base64UrlDecode(parts[0]));
-    if (payload.role !== "admin" || payload.sub !== env.ADMIN_USERNAME ||
-        payload.exp <= Math.floor(Date.now() / 1000)) return null;
-    return payload;
-  } catch { return null; }
+async function auth(req,env){
+ const h=req.headers.get("Authorization")||"",t=h.startsWith("Bearer ")?h.slice(7):"",p=t.split(".");
+ if(p.length!==2||!env.SESSION_SECRET)return null;
+ if(p[1]!==await sign(p[0],env.SESSION_SECRET))return null;
+ try{const u=JSON.parse(dec(p[0]));if(u.role!=="admin"||u.sub!==env.ADMIN_USERNAME||u.exp<=Math.floor(Date.now()/1000))return null;return u}catch{return null}
 }
-
-async function sign(value, secret) {
-  const key = await crypto.subtle.importKey(
-    "raw", new TextEncoder().encode(secret),
-    { name: "HMAC", hash: "SHA-256" }, false, ["sign"]
-  );
-  const signature = await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(value));
-  return base64UrlBytes(new Uint8Array(signature));
+async function sign(v,s){
+ const k=await crypto.subtle.importKey("raw",new TextEncoder().encode(s),{name:"HMAC",hash:"SHA-256"},false,["sign"]);
+ return encBytes(new Uint8Array(await crypto.subtle.sign("HMAC",k,new TextEncoder().encode(v))));
 }
-function base64UrlEncode(value) { return base64UrlBytes(new TextEncoder().encode(value)); }
-function base64UrlBytes(bytes) {
-  let binary = "";
-  for (const byte of bytes) binary += String.fromCharCode(byte);
-  return btoa(binary).replace(/=/g, "").replace(/\\+/g, "-").replace(/\\//g, "_");
-}
-function base64UrlDecode(value) {
-  const padded = value.replace(/-/g, "+").replace(/_/g, "/") + "=".repeat((4 - value.length % 4) % 4);
-  const binary = atob(padded);
-  const bytes = Uint8Array.from(binary, character => character.charCodeAt(0));
-  return new TextDecoder().decode(bytes);
-}
-function constantTimeEqual(a, b) {
-  if (a.length !== b.length) return false;
-  let difference = 0;
-  for (let i = 0; i < a.length; i++) difference |= a.charCodeAt(i) ^ b.charCodeAt(i);
-  return difference === 0;
-}
-function json(value, status = 200, extraHeaders = {}) {
-  return new Response(JSON.stringify(value), {
-    status,
-    headers: {
-      "Content-Type": "application/json; charset=utf-8",
-      "Cache-Control": "no-store",
-      ...extraHeaders
-    }
-  });
-}
+function enc(v){return encBytes(new TextEncoder().encode(v))}
+function encBytes(a){let s="";for(const b of a)s+=String.fromCharCode(b);return btoa(s).replace(/=/g,"").replace(/\+/g,"-").replace(/\//g,"_")}
+function dec(v){const q=v.replace(/-/g,"+").replace(/_/g,"/")+"=".repeat((4-v.length%4)%4);const b=atob(q);return new TextDecoder().decode(Uint8Array.from(b,c=>c.charCodeAt(0)))}
+function equal(a,b){if(a.length!==b.length)return false;let d=0;for(let i=0;i<a.length;i++)d|=a.charCodeAt(i)^b.charCodeAt(i);return d===0}
+function reply(v,status=200,extra={}){return new Response(JSON.stringify(v),{status,headers:{"Content-Type":"application/json; charset=utf-8","Cache-Control":"no-store",...extra}})}
