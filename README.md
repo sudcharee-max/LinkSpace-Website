@@ -39,15 +39,15 @@ URL API: `https://linkspace-api.sudcharee.workers.dev`
 
 | ชื่อ | ค่า |
 |---|---|
-| `ADMIN_USERNAME` | ชื่อผู้ใช้ Admin ที่กำหนดเอง |
-| `ADMIN_PASSWORD` | รหัสผ่าน Admin ที่คาดเดายาก |
-| `SESSION_SECRET` | ค่าสุ่มยาวอย่างน้อย 32 bytes ใช้ลงลายมือชื่อ Session |
-| `GAS_API_SECRET` | ต้องตรงกับค่า `LINKSPACE_API_SECRET` ใน Apps Script ทุกตัวอักษร |
-| `GAS_URL` | URL ของ Apps Script API Deployment ใหม่ |
+| `ADMIN_USERNAME` | ตั้งชื่อผู้ใช้ Admin ใหม่ (เพิ่มเป็น Secret) |
+| `ADMIN_PASSWORD` | รหัสผ่าน Admin ใหม่ (เพิ่มเป็น Secret) |
+| `SESSION_SECRET` | ค่าสุ่มใหม่อย่างน้อย 32 bytes (Secret) |
+| `GAS_API_SECRET` | ค่าสุ่มใหม่สำหรับ API (Secret) ต้องตรงกับ `LINKSPACE_API_SECRET` ใน Apps Script ทุกตัวอักษร |
+| `GAS_URL` | URL ของ Apps Script API Deployment ใหม่ — ค่า URL ที่ส่งล่าสุดถูกใส่ไว้แล้วเป็น Variable ปกติ ไม่ต้องสร้างซ้ำ |
 
 หลังเพิ่มหรือเปลี่ยน Secrets ให้กด Save and Deploy เพื่อให้ Worker ใช้ค่าใหม่
 
-อย่าส่งรหัสผ่านหรือค่า Secret ผ่านแชท และห้ามบันทึกลงในไฟล์ของ Repository สาธารณะ
+อย่าส่งรหัสผ่านหรือค่า Secret ผ่านแชท และห้ามบันทึกลงในไฟล์ของ Repository สาธารณะ ห้ามใช้ค่ารหัสผ่าน/Secret เดิมที่เคยบันทึกเป็น plain_text ซ้ำ
 
 ## 4. ตรวจสอบการเชื่อมต่อ
 - เปิด `https://linkspace-api.sudcharee.workers.dev/health` ควรเห็นสถานะ online
