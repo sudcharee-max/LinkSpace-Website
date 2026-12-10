@@ -7,15 +7,16 @@
 - [x] เตรียม Apps Script API แบบตรวจ shared secret ก่อนอ่านหรือแก้ไขข้อมูล
 - [x] เตรียม Cloudflare Worker สำหรับ Admin session, role validation และเชื่อมต่อ Apps Script
 - [x] เพิ่ม GitHub Actions workflow สำหรับเผยแพร่ GitHub Pages
-- [ ] ผู้ดูแลต้องตั้งค่า Apps Script, Cloudflare Worker Secrets และเปิด GitHub Pages ก่อนใช้งานจริง
+- [x] เปิด GitHub Pages และเผยแพร่เว็บไซต์สำเร็จ
+- [x] Deploy Cloudflare Worker ชื่อ `linkspace-api` และเปิด workers.dev แล้ว
+- [ ] ผู้ดูแลต้องตั้งค่า Apps Script API และ Worker Secrets ก่อนอ่าน/เขียนข้อมูลจริง
 
-## 1. เปิด GitHub Pages
-1. เข้า Settings ของ Repository นี้
-2. เลือกเมนู Pages
-3. ใน Build and deployment เลือก Source เป็น **GitHub Actions**
-4. เปิดแท็บ Actions แล้วรอ workflow ชื่อ Deploy LinkSpace to GitHub Pages ทำงานสำเร็จ
+## 1. GitHub Pages (เผยแพร่แล้ว)
+Source ตั้งเป็น **GitHub Actions** และ workflow `Deploy static content to Pages` เคยเผยแพร่สำเร็จแล้ว
 
-URL เว็บไซต์ที่คาดหมาย: https://sudcharee-max.github.io/LinkSpace-Website/
+URL เว็บไซต์: https://sudcharee-max.github.io/LinkSpace-Website/
+
+หากมีการเปลี่ยนไฟล์ใน Repository ให้ตรวจผลในแท็บ Actions; ถ้าการ Deploy ครั้งใดล้มเหลว ให้เปิด Workflow แล้วกด Re-run failed jobs ได้
 
 ## 2. ตั้งค่า Google Apps Script API
 > อย่าแก้ไขหรืออัปเดต Deployment เดิมที่ให้บริการ LinkSpace รุ่นเก่าในขั้นตอนทดสอบนี้ ให้สร้าง Deployment ใหม่สำหรับ API เพื่อให้ระบบเดิมยังใช้งานได้
@@ -29,11 +30,12 @@ URL เว็บไซต์ที่คาดหมาย: https://sudcharee-ma
 
 คำขอที่ไม่มี shared secret ที่ถูกต้องจะไม่ได้รับข้อมูลและไม่สามารถแก้ไข Google Sheets ได้
 
-## 3. ตั้งค่า Cloudflare Worker
-1. เข้า Cloudflare Dashboard > Workers & Pages > Create > Worker
-2. ตั้งชื่อ Worker เป็น `linkspace-api`
-3. เปิด Edit Code แล้ววางเนื้อหาจาก `worker/worker.js` จากนั้น Deploy
-4. เปิด Settings > Variables and Secrets แล้วเพิ่มรายการต่อไปนี้เป็น **Secrets** (ไม่ใช่ GitHub variables):
+## 3. ตั้งค่า Cloudflare Worker (สร้างและ Deploy แล้ว)
+Worker `linkspace-api` ถูกสร้างและ Deploy แล้ว และเปิด workers.dev subdomain แล้ว ไม่ต้องสร้าง Worker ใหม่
+
+URL API: `https://linkspace-api.sudcharee.workers.dev`
+
+เข้า Cloudflare Dashboard > Workers & Pages > `linkspace-api` > Settings > Variables and Secrets แล้วเพิ่มรายการต่อไปนี้เป็น **Secrets** (ไม่ใช่ GitHub variables):
 
 | ชื่อ | ค่า |
 |---|---|
@@ -43,13 +45,13 @@ URL เว็บไซต์ที่คาดหมาย: https://sudcharee-ma
 | `GAS_API_SECRET` | ต้องตรงกับค่า `LINKSPACE_API_SECRET` ใน Apps Script ทุกตัวอักษร |
 | `GAS_URL` | URL ของ Apps Script API Deployment ใหม่ |
 
-5. ตรวจสอบว่า Worker เปิดใช้ workers.dev และได้ URL:
-   `https://linkspace-api.sudcharee.workers.dev`
+หลังเพิ่มหรือเปลี่ยน Secrets ให้กด Save and Deploy เพื่อให้ Worker ใช้ค่าใหม่
 
 อย่าส่งรหัสผ่านหรือค่า Secret ผ่านแชท และห้ามบันทึกลงในไฟล์ของ Repository สาธารณะ
 
 ## 4. ตรวจสอบการเชื่อมต่อ
 - เปิด `https://linkspace-api.sudcharee.workers.dev/health` ควรเห็นสถานะ online
+- ขณะนี้ `/health` พร้อมใช้งาน แต่ `/api/data` และ `/api/login` จะยังไม่ทำงานจนกว่าจะตั้งค่า Apps Script Deployment ใหม่และ Worker Secrets ครบ
 - เปิดเว็บไซต์ GitHub Pages แล้วควรเห็นข้อมูลจาก Google Sheets
 - ทดสอบเข้าสู่ระบบ Admin และลองเพิ่ม/แก้ไข/ลบข้อมูลทดสอบหนึ่งรายการ
 - ตรวจสอบข้อมูลใน Google Sheets ว่าเปลี่ยนแปลงถูกต้องก่อนย้ายผู้ใช้งานจริง
