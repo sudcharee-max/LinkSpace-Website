@@ -1,0 +1,67 @@
+# LinkSpace Professional — GitHub Pages edition
+
+หน้าเว็บ LinkSpace สำหรับ GitHub Pages พร้อม API Gateway ที่ใช้ Cloudflare Workers และ Google Apps Script เป็น Backend โดยยังคงใช้ Google Sheets เดิม
+
+## สถานะ
+- [x] สร้างหน้าเว็บใหม่พร้อมหน้าจอ Admin/User และฟีเจอร์ค้นหา รายการโปรด ใช้งานล่าสุด โหมดมืด และสำรอง/นำเข้าข้อมูล
+- [x] เตรียม Apps Script API แบบตรวจ shared secret ก่อนอ่านหรือแก้ไขข้อมูล
+- [x] เตรียม Cloudflare Worker สำหรับ Admin session, role validation และเชื่อมต่อ Apps Script
+- [x] เพิ่ม GitHub Actions workflow สำหรับเผยแพร่ GitHub Pages
+- [ ] ผู้ดูแลต้องตั้งค่า Apps Script, Cloudflare Worker Secrets และเปิด GitHub Pages ก่อนใช้งานจริง
+
+## 1. เปิด GitHub Pages
+1. เข้า Settings ของ Repository นี้
+2. เลือกเมนู Pages
+3. ใน Build and deployment เลือก Source เป็น **GitHub Actions**
+4. เปิดแท็บ Actions แล้วรอ workflow ชื่อ Deploy LinkSpace to GitHub Pages ทำงานสำเร็จ
+
+URL เว็บไซต์ที่คาดหมาย: https://sudcharee-max.github.io/LinkSpace-Website/
+
+## 2. ตั้งค่า Google Apps Script API
+> อย่าแก้ไขหรืออัปเดต Deployment เดิมที่ให้บริการ LinkSpace รุ่นเก่าในขั้นตอนทดสอบนี้ ให้สร้าง Deployment ใหม่สำหรับ API เพื่อให้ระบบเดิมยังใช้งานได้
+
+1. เปิดโปรเจกต์ Apps Script ที่ผูกกับ Google Sheets เดิม
+2. สำรองโค้ดเดิมไว้ก่อน แล้วนำเนื้อหาใน `apps-script/Code.gs` ไปแทนที่ไฟล์ `Code.gs` ในโปรเจกต์ (ไฟล์ HTML เดิมอาจคงไว้ได้ แต่ API ใหม่นี้ไม่ได้ใช้ HtmlService)
+3. ไปที่ Project Settings > Script Properties แล้วเพิ่ม `LINKSPACE_API_SECRET` เป็นค่าแบบสุ่มยาวอย่างน้อย 32 ตัวอักษร
+4. Deploy > New deployment > Select type: Web app
+5. Execute as: **Me**; Who has access: **Anyone**
+6. กด Deploy และคัดลอก URL ของ Deployment ใหม่ไว้ใช้เป็น `GAS_URL`
+
+คำขอที่ไม่มี shared secret ที่ถูกต้องจะไม่ได้รับข้อมูลและไม่สามารถแก้ไข Google Sheets ได้
+
+## 3. ตั้งค่า Cloudflare Worker
+1. เข้า Cloudflare Dashboard > Workers & Pages > Create > Worker
+2. ตั้งชื่อ Worker เป็น `linkspace-api`
+3. เปิด Edit Code แล้ววางเนื้อหาจาก `worker/worker.js` จากนั้น Deploy
+4. เปิด Settings > Variables and Secrets แล้วเพิ่มรายการต่อไปนี้เป็น **Secrets** (ไม่ใช่ GitHub variables):
+
+| ชื่อ | ค่า |
+|---|---|
+| `ADMIN_USERNAME` | ชื่อผู้ใช้ Admin ที่กำหนดเอง |
+| `ADMIN_PASSWORD` | รหัสผ่าน Admin ที่คาดเดายาก |
+| `SESSION_SECRET` | ค่าสุ่มยาวอย่างน้อย 32 bytes ใช้ลงลายมือชื่อ Session |
+| `GAS_API_SECRET` | ต้องตรงกับค่า `LINKSPACE_API_SECRET` ใน Apps Script ทุกตัวอักษร |
+| `GAS_URL` | URL ของ Apps Script API Deployment ใหม่ |
+
+5. ตรวจสอบว่า Worker เปิดใช้ workers.dev และได้ URL:
+   `https://linkspace-api.sudcharee.workers.dev`
+
+อย่าส่งรหัสผ่านหรือค่า Secret ผ่านแชท และห้ามบันทึกลงในไฟล์ของ Repository สาธารณะ
+
+## 4. ตรวจสอบการเชื่อมต่อ
+- เปิด `https://linkspace-api.sudcharee.workers.dev/health` ควรเห็นสถานะ online
+- เปิดเว็บไซต์ GitHub Pages แล้วควรเห็นข้อมูลจาก Google Sheets
+- ทดสอบเข้าสู่ระบบ Admin และลองเพิ่ม/แก้ไข/ลบข้อมูลทดสอบหนึ่งรายการ
+- ตรวจสอบข้อมูลใน Google Sheets ว่าเปลี่ยนแปลงถูกต้องก่อนย้ายผู้ใช้งานจริง
+
+## API routes
+- `GET /health` ตรวจสถานะ Worker
+- `POST /api/login` เข้าสู่ระบบ Admin
+- `GET /api/me` ตรวจสอบ Session
+- `GET /api/data` อ่านข้อมูลเว็บไซต์และหมวดหมู่
+- `POST /api/action` จัดการข้อมูล (ต้องมี Admin Session)
+
+## ข้อควรทราบ
+- หน้าเว็บไซต์และ Worker เป็นโค้ดสาธารณะตามลักษณะ GitHub Pages แต่ไม่มีรหัสผ่านหรือ shared secret ฝังอยู่ในไฟล์เหล่านี้
+- Google Apps Script API ต้องใช้ Script Property และ Worker Secrets ที่ตรงกัน
+- Deployment รุ่นเก่าจะยังคงแยกจาก API Deployment ใหม่ ระหว่างทดสอบไม่ควรปิดระบบเดิม
